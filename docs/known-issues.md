@@ -20,3 +20,7 @@
 - **[week3] 削除ボタンのdisabled範囲が粗い**
   複数の支出がある時、どれか1つを削除している間、`isDeleting`が共通stateのため他の削除ボタンも全てdisabledになる。UX上は「クリックした項目だけ」disabledにする方が正確。
   対応方針: 削除中の`id`自体をstateで持ち、`ExpenseItem`側で「自分のidと一致するか」を比較してdisabled判定する。
+
+- **[week3] 追加失敗時もフォームの入力欄が空になる**
+  `components/ExpenseForm.js` は `onAdd(newExpense)` を呼んだ直後に、結果を待たず入力欄をリセットしている。`handleAdd`(page.js)のAPI呼び出しが失敗しても入力内容が消え、ユーザーが打ち直しになる。
+  対応方針: `handleAdd`が成功/失敗を返す(またはエラーをthrowする)ようにし、フォーム側は`await onAdd(...)`の結果が成功の時だけリセットする。
