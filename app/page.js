@@ -4,9 +4,18 @@ import ExpenseList from "@/components/ExpenseList";
 import ExpenseForm from "@/components/ExpenseForm";
 import { useToast } from "@/components/Toast";
 import ToastHost from "@/components/ToastHost";
-import { getExpenses, createExpense, deleteExpense } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import {
+  getExpenses,
+  createExpense,
+  deleteExpense,
+  getMe,
+  logout,
+} from "@/lib/api";
 
 export default function Home() {
+  const router = useRouter();
+  const [user, setUser] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,8 +26,33 @@ export default function Home() {
   const { toast, show } = useToast();
 
   useEffect(() => {
-    load();
-  }, []);
+    // まず「誰か」を確かめ、ログインしていなければ /login へ移動する
+    async function init() {
+      try {
+        const me = await getMe();
+        setUser(me);
+      } catch (e) {
+        if (e.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        setError(`${e.message}, エラーが出ました！`);
+        setLoading(false);
+        return;
+      }
+      load();
+    }
+    init();
+  }, [router]);
+
+  async function handleLogout() {
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (e) {
+      show(e.message || "ログアウトに失敗しました。", "error");
+    }
+  }
 
   async function load() {
     try {
@@ -99,7 +133,21 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-3xl font-bold">支出管理</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold">支出管理</h1>
+        {user && (
+          <div className="flex items-center gap-3 text-sm text-gray-600">
+            <span>{user.email}</span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-100"
+            >
+              ログアウト
+            </button>
+          </div>
+        )}
+      </div>
       <p className="mt-2 text-gray-600">このアプリは動いています。</p>
       <hr className="my-6 border-gray-200" />
       {content}
